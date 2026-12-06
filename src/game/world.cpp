@@ -32,7 +32,10 @@ constexpr TileSpec course[] = {
 
 const std::vector<CourseObstacle> obstacles = {
     {CourseObstacleType::JumpSlide, {-1, 0, -18.7f}, {11, 0, 0}},
+    // 1스테이지의 6m 발판: 1.8m 덕트 앞뒤에 각각 2.1m를 남긴다.
+    {CourseObstacleType::SlideTunnel, {1, 0, -29}, {11, 0, 1.8f}},
     {CourseObstacleType::JumpSlide, {0, 0, -40.7f}, {14, 0, 0}},
+    {CourseObstacleType::SlideTunnel, {-1, 0, -54}, {11, 0, 1.8f}},
     {CourseObstacleType::JumpSlide, {1, 0, -61.7f}, {11, 0, 0}},
     {CourseObstacleType::JumpSlide, {2, 0, -104.7f}, {10, 0, 0}},
     {CourseObstacleType::Rotating, {0, 0, -126}, {}, 0, 70, 0},

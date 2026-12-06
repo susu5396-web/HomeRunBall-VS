@@ -98,13 +98,16 @@ int runSelfTests() {
         stretchingCount += obstacle.type == CourseObstacleType::Stretching;
         if (obstacle.type == CourseObstacleType::SlideTunnel) {
             ++tunnelCount;
-            check(obstacle.p.z == -445.f && obstacle.s.z == 3.f &&
-                      (10.f - obstacle.s.z) / 2.f == 3.5f,
+            const bool firstStage = (obstacle.p.z == -29.f && obstacle.p.x == 1.f) ||
+                                    (obstacle.p.z == -54.f && obstacle.p.x == -1.f);
+            check((firstStage && obstacle.s.z == 1.8f && (6.f - obstacle.s.z) / 2.f == 2.1f) ||
+                      (obstacle.p.z == -445.f && obstacle.s.z == 3.f &&
+                       (10.f - obstacle.s.z) / 2.f == 3.5f),
                   "slide tunnel leaves landing space on both ends of its tile");
         }
     }
     check(jumpSlideCount == 8 && rotatingCount == 6 && stretchingCount == 4 &&
-              tunnelCount == 1 && obstacleColliders.size() == 43,
+              tunnelCount == 3 && obstacleColliders.size() == 49,
           "course obstacle layout generates collision boxes for every obstacle part");
     const auto tunnelRoof = std::find_if(obstacleColliders.begin(), obstacleColliders.end(),
         [](const Platform& solid) { return solid.p.z == -445.f && solid.s.x > 10.f; });
