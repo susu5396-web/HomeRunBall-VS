@@ -1,0 +1,5 @@
+# Visual Studio local state and generated build files
+.vs/
+bin/
+obj/
+*.vcxproj.user
