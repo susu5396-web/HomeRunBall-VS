@@ -31,6 +31,8 @@ struct CourseObstacle {
 
 constexpr float streetLevel = -24.f;
 constexpr float rotatingBarLength = 5.2f;
+constexpr float slideTunnelBottom = .85f;
+constexpr float slideTunnelTop = 4.45f;
 
 std::vector<Platform> makeMap();
 std::vector<Platform> makeWalls(const std::vector<Platform> &map);

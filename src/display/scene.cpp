@@ -85,8 +85,8 @@ void drawCourseObstacles(Renderer &renderer, const glm::mat4 &world, float time)
             for (float side : {-1.f, 1.f})
                 renderer.box(world, {obstacle.p.x + side * sideX, .425f, obstacle.p.z},
                              {.5f, .85f, obstacle.s.z}, {.34f, .45f, .61f});
-            renderer.box(world, {obstacle.p.x, 1.f, obstacle.p.z},
-                         {obstacle.s.x - .2f, .3f, obstacle.s.z}, jumpColor);
+            renderer.box(world, {obstacle.p.x, (slideTunnelBottom + slideTunnelTop) / 2.f, obstacle.p.z},
+                         {obstacle.s.x - .2f, slideTunnelTop - slideTunnelBottom, obstacle.s.z}, jumpColor);
         } else if (obstacle.type == CourseObstacleType::Rotating) {
             const float angle = glm::radians(time * obstacle.speed + obstacle.phase);
             renderer.box(world, {obstacle.p.x, .6f, obstacle.p.z}, {.7f, 1.2f, .7f}, {.35f, .35f, .4f});

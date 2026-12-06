@@ -134,8 +134,9 @@ std::vector<Platform> makeCourseObstacleColliders(float time) {
             for (float side : {-1.f, 1.f})
                 add({obstacle.p.x + side * sideX, .425f, obstacle.p.z},
                     {.5f, .85f, obstacle.s.z});
-            add({obstacle.p.x, 1.f, obstacle.p.z},
-                {obstacle.s.x - .2f, .3f, obstacle.s.z});
+            // 아래 간격은 그대로 두고 윗면을 점프 최고 높이보다 높인다.
+            add({obstacle.p.x, (slideTunnelBottom + slideTunnelTop) / 2.f, obstacle.p.z},
+                {obstacle.s.x - .2f, slideTunnelTop - slideTunnelBottom, obstacle.s.z});
             break;
         }
         case CourseObstacleType::JumpSlide: {

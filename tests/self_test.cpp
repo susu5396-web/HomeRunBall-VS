@@ -115,6 +115,9 @@ int runSelfTests() {
               tunnelRoof->p.y - tunnelRoof->s.y / 2.f > .65f &&
               tunnelRoof->p.y - tunnelRoof->s.y / 2.f < 1.25f,
           "slide tunnel clears crouched player but blocks standing player");
+    check(tunnelRoof != obstacleColliders.end() &&
+              tunnelRoof->p.y + tunnelRoof->s.y / 2.f > 3.4f,
+          "slide tunnel roof is taller than normal jump height");
     check(jumpSlidePositionsMatch && jumpSlideIndex == 8,
           "jump-slide obstacles are shifted 5 m toward the start");
     check(std::all_of(obstacleColliders.begin(), obstacleColliders.end(),
