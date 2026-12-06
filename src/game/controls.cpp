@@ -1,5 +1,7 @@
 #include "game/controls.hpp"
+#include "display/camera_settings.hpp"
 #include <GLFW/glfw3.h>
+#include <algorithm>
 
 bool Controls::down(int k) const {
     return glfwGetKey(win, k) == GLFW_PRESS;
@@ -12,6 +14,20 @@ bool Controls::pressed(int k, bool &wasDown) const {
 }
 void Controls::capture(bool yes) {
     glfwSetInputMode(win, GLFW_CURSOR, yes ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+    cursorReady = false;
+}
+void Controls::mouseLook(float &yaw, float &pitch) {
+    double x, y;
+    glfwGetCursorPos(win, &x, &y);
+    if (cursorReady) {
+        // 마우스 이동량만 사용하므로 창 크기와 관계없이 시점을 회전할 수 있다.
+        yaw += static_cast<float>(x - lastCursorX) * cameraSettings::mouseSensitivity;
+        pitch = std::clamp(pitch + static_cast<float>(y - lastCursorY) * cameraSettings::mouseSensitivity,
+                           cameraSettings::minimumPitch, cameraSettings::maximumPitch);
+    }
+    lastCursorX = x;
+    lastCursorY = y;
+    cursorReady = true;
 }
 
 Actions Controls::actions() {

@@ -95,6 +95,7 @@ void Game::update(double dt) {
         controls.capture(false);
         return;
     }
+    controls.mouseLook(yaw, pitch);
     if (input.respawn)
         recover(ReturnReason::Manual);
     if (input.jump)

@@ -4,6 +4,8 @@
 
 `HomeRunBall.slnx`를 Visual Studio Community 2026에서 연다. **x64 / Debug** 또는 **x64 / Release**를 선택하여 `HomeRunBall`을 시작 프로젝트로 빌드하고 F5로 실행한다. CMake 단계는 없다. 그래픽 드라이버가 OpenGL 3.3 Core를 지원해야 한다. 실행 작업 폴더는 프로젝트 루트로 설정되어 있으며 `shaders/vertex.glsl`, `shaders/fragment.glsl`을 실행 시 읽는다.
 
+플레이 중 마우스를 움직이면 3인칭 카메라가 좌우·위아래로 회전한다. WASD 이동 방향은 카메라의 좌우 방향을 따른다. Esc로 일시정지하면 커서가 다시 보인다.
+
 ## 코드 구조
 
 - `main.cpp`: GLFW 창, 입력 루프, GLEW 초기화, OpenGL 3.3 Core 컨텍스트.

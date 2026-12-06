@@ -76,7 +76,7 @@ void Display::drawHud(Game &game) {
         text.draw(96, 340, L"WHITE CITY  /  MOMENTUM COURSE", 17, {.36f, .43f, .51f});
         if (button(96, 402, 430, 60, L"게임 시작    →    ENTER") && click)
             game.start();
-        text.draw(96, 494, L"WASD  이동     고정 3인칭 시점", 18);
+        text.draw(96, 494, L"WASD  이동     마우스  시점 회전", 18);
         text.draw(96, 532, L"SPACE  점프·벽차기    SHIFT  가속", 18);
         text.draw(96, 570, L"CTRL / C  슬라이딩 → SPACE  멀리뛰기", 18);
         text.draw(96, 608, L"R  복귀    ESC  일시정지    TAB  새 색상", 18);
