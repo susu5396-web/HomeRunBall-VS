@@ -121,6 +121,37 @@ void drawCourseObstacles(Renderer &renderer, const glm::mat4 &world, float time,
     renderer.specularStrength = 0.f;
     renderer.accentLightColor = glm::vec3(0.f);
 }
+void drawCheckpointFlag(Renderer &renderer, const glm::mat4 &world,
+                        const Platform &marker, float time) {
+    const float x = marker.p.x, z = marker.p.z;
+    const float base = top(marker);
+    renderer.box(world, {x, base + 1.35f, z}, {.09f, 2.7f, .09f}, {.46f, .52f, .57f});
+    renderer.box(world, {x, base + 2.72f, z}, {.16f, .10f, .16f}, {.73f, .76f, .77f});
+    // A small cloth grid bends away from the pole as time advances.
+    constexpr int columns = 12, rows = 3;
+    std::vector<Vertex> cloth;
+    cloth.reserve(columns * rows * 6);
+    auto point = [&](int column, int row) {
+        const float u = float(column) / columns;
+        const float v = float(row) / rows;
+        const float wave = .11f * u * std::sin(time * 3.2f - u * 6.f + v * 1.3f);
+        Vertex vertex;
+        vertex.position = {x + .05f + 1.4f * u, base + 2.50f - .85f * v, z + wave};
+        vertex.normal = {0, 0, 1};
+        vertex.uv = {u, v};
+        vertex.color = v < .34f ? glm::vec4(.95f, .80f, .54f, 1.f)
+                                 : glm::vec4(.87f, .62f, .32f, 1.f);
+        return vertex;
+    };
+    for (int row = 0; row < rows; ++row)
+        for (int column = 0; column < columns; ++column) {
+            Vertex a = point(column, row), b = point(column + 1, row);
+            Vertex c = point(column + 1, row + 1), d = point(column, row + 1);
+            cloth.insert(cloth.end(), {a, b, c, a, c, d});
+        }
+    renderer.triangles(world, cloth, {1, 1, 1});
+}
+
 } // namespace
 
 void Display::drawWorld(const Game &game) {
@@ -159,10 +190,18 @@ void Display::drawWorld(const Game &game) {
         }
         const glm::mat4 platform = slopeTransform(b);
         const bool goalMarker = !game.practice && !b.wall && b.p.z == game.map.back().p.z;
+        const bool checkpointMarker = !game.practice && !b.wall && !goalMarker &&
+            std::any_of(game.map.begin(), game.map.end(), [&](const Platform &tile) {
+                return tile.checkpoint && std::abs(tile.p.z - b.p.z) < .01f;
+            });
         renderer.box(platform, b.p, b.s,
                      b.wall ? Color{.68f, .80f, .86f} : goalMarker ? Color{.95f, .72f, .25f}
-                                                                : Color{.95f, .84f, .58f},
-                     b.wall ? wallTexture : 0, b.wall ? (eye.x >= b.p.x ? 0 : 1) : -1);
+                                                                : Color{1.f, 1.f, 1.f},
+                     b.wall ? wallTexture : checkpointMarker ? floorTexture : 0,
+                     b.wall ? (eye.x >= b.p.x ? 0 : 1) : checkpointMarker ? -2 : -1);
+        if (checkpointMarker) {
+            drawCheckpointFlag(renderer, platform, b, static_cast<float>(game.elapsed));
+        }
         if (b.wall) {
             for (float side : {-1.f, 1.f}) {
                 float face = b.p.x + side * (b.s.x / 2 + .015f);
