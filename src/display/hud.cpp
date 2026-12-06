@@ -90,7 +90,6 @@ void Display::drawHud(Game &game) {
         text.draw(956, 192, L"완주하면 기록이 저장됩니다", 15);
     } else {
         renderer.rect(28, 26, 255, 122, paper, .87f);
-        text.draw(48, 42, game.practice ? L"조작 연습장" : L"HOMERUNBALL / WHITE CITY", 17, cyan);
         text.draw(48, 71, timeText(game.elapsed), 34);
         renderer.rect(28, 165, 255, 98, paper, .87f);
         if (game.practice) {
@@ -117,7 +116,6 @@ void Display::drawHud(Game &game) {
             renderer.rect(498, 52, 284, 42, paper, .92f);
             text.draw(518, 60, game.checkpointNotice, 19, cyan);
         }
-        text.draw(948, 35, L"모서리 앞에서 SPACE 새로 길게", 17);
         renderer.rect(220, 743, 840, 35, paper, .9f);
         text.draw(239, 749,
                   L"WASD 이동   SHIFT 가속   SPACE 점프·벽차기   CTRL / C 슬라이딩   R 복귀   ESC 메뉴", 15);
@@ -126,15 +124,7 @@ void Display::drawHud(Game &game) {
         text.draw(48, 321, std::to_wstring(int(horizontalSpeed(game.player) * 3.6f)) + L"  km/h", 30);
         renderer.rect(48, 380, 210, 4, {.81f, .85f, .88f});
         renderer.rect(48, 380, 210 * horizontalSpeed(game.player) / maxSpeed, 4, cyan);
-        std::wstring movement = game.player.climbing ? L"CLIMB / 모서리 오르기"
-                                : game.player.wallFlash > 0 ? L"WALL KICK / 벽차기"
-                                : game.player.sliding     ? L"SLIDE / 슬라이딩"
-                                : game.player.wallId >= 0 ? L"WALL / SPACE로 도약"
-                                : !game.player.ground     ? L"AIR / 관성 비행"
-                                                          : L"RUN / 가속하여 도약";
-        text.draw(48, 420, movement, 17, cyan);
-        if (game.player.wallFlash > 0)
-            text.draw(512, 640, L"WALL KICK  + MOMENTUM", 19, cyan);
+
         // Peripheral streaks intensify smoothly above running speed.
         float intensity = std::clamp((horizontalSpeed(game.player) - 11.f) / 16.f, 0.f, 1.f);
         if (game.state == State::Playing && intensity > 0) {
