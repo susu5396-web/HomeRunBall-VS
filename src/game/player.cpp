@@ -351,6 +351,11 @@ void physics(Player &p, const std::vector<Platform> &map, glm::vec3 wish, bool s
                     p.ground = true;
                     p.jumpArc = false;
                     p.lastWall = -1;
+
+                    if (glm::dot(wish, wish) <= .1f && !p.sliding) {
+                        p.v.x = 0.f;
+                        p.v.z = 0.f;
+                    }
                     if (index >= 0) {
                         p.furthest = std::max(p.furthest, index);
                         if (b.checkpoint)
