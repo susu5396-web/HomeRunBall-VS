@@ -72,7 +72,6 @@ void Display::drawHud(Game &game) {
         renderer.rect(92, 110, 42, 4, cyan);
         text.draw(92, 142, L"HOMERUNBALL", 48);
         text.draw(96, 222, L"P A R K O U R", 25, cyan);
-        text.draw(96, 293, L"달리고, 벽을 차고, 멀리 날아가세요.", 23);
         text.draw(96, 340, L"WHITE CITY  /  MOMENTUM COURSE", 17, {.36f, .43f, .51f});
         if (button(96, 402, 430, 60, L"게임 시작    →    ENTER") && click)
             game.start();
