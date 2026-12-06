@@ -41,6 +41,8 @@ const std::vector<CourseObstacle> obstacles = {
     {CourseObstacleType::Rotating, {0, 0, -126}, {}, 0, 70, 0},
     {CourseObstacleType::JumpSlide, {-1, 0, -152.7f}, {10, 0, 0}},
     {CourseObstacleType::Rotating, {0, 0, -166}, {}, 0, -80, 90},
+    // 2스테이지의 5m 발판: 1m 덕트 앞뒤에 각각 2m를 남긴다.
+    {CourseObstacleType::SlideTunnel, {2, 0, -178}, {10, 0, 1}},
     {CourseObstacleType::Stretching, {3, 0, -222}, {9, 0, 4.5f}, 1, 1.5f, 0},
     {CourseObstacleType::Rotating, {0, 0, -252}, {}, 0, 95, 45},
     {CourseObstacleType::JumpSlide, {3, 0, -271.7f}, {9, 0, 0}},
