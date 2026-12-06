@@ -81,7 +81,7 @@ int runSelfTests() {
     auto map = makeMap(), walls = makeWalls(map);
     const auto obstacleDefinitions = courseObstacles();
     const auto obstacleColliders = makeCourseObstacleColliders(0.f);
-    int jumpSlideCount = 0, rotatingCount = 0, stretchingCount = 0;
+    int jumpSlideCount = 0, rotatingCount = 0, stretchingCount = 0, tunnelCount = 0;
     const float jumpSlideZ[] = {-18.7f, -40.7f, -61.7f, -104.7f, -152.7f, -271.7f, -366.7f, -432.2f};
     int jumpSlideIndex = 0;
     bool jumpSlidePositionsMatch = true;
@@ -96,9 +96,22 @@ int runSelfTests() {
         }
         rotatingCount += obstacle.type == CourseObstacleType::Rotating;
         stretchingCount += obstacle.type == CourseObstacleType::Stretching;
+        if (obstacle.type == CourseObstacleType::SlideTunnel) {
+            ++tunnelCount;
+            check(obstacle.p.z == -445.f && obstacle.s.z == 3.f &&
+                      (10.f - obstacle.s.z) / 2.f == 3.5f,
+                  "slide tunnel leaves landing space on both ends of its tile");
+        }
     }
-    check(jumpSlideCount == 8 && rotatingCount == 6 && stretchingCount == 4 && obstacleColliders.size() == 40,
+    check(jumpSlideCount == 8 && rotatingCount == 6 && stretchingCount == 4 &&
+              tunnelCount == 1 && obstacleColliders.size() == 43,
           "course obstacle layout generates collision boxes for every obstacle part");
+    const auto tunnelRoof = std::find_if(obstacleColliders.begin(), obstacleColliders.end(),
+        [](const Platform& solid) { return solid.p.z == -445.f && solid.s.x > 10.f; });
+    check(tunnelRoof != obstacleColliders.end() &&
+              tunnelRoof->p.y - tunnelRoof->s.y / 2.f > .65f &&
+              tunnelRoof->p.y - tunnelRoof->s.y / 2.f < 1.25f,
+          "slide tunnel clears crouched player but blocks standing player");
     check(jumpSlidePositionsMatch && jumpSlideIndex == 8,
           "jump-slide obstacles are shifted 5 m toward the start");
     check(std::all_of(obstacleColliders.begin(), obstacleColliders.end(),

@@ -18,7 +18,7 @@ struct Platform {
     glm::vec3 movementVelocity{0.f};
 };
 
-enum class CourseObstacleType { JumpSlide, Rotating, Stretching };
+enum class CourseObstacleType { JumpSlide, Rotating, Stretching, SlideTunnel };
 
 struct CourseObstacle {
     CourseObstacleType type;

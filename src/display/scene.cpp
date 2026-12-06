@@ -79,6 +79,14 @@ void drawCourseObstacles(Renderer &renderer, const glm::mat4 &world, float time)
             for (float side : {-1.f, 1.f})
                 renderer.box(world, {obstacle.p.x + side * offset, .4f, obstacle.p.z}, {.5f, .8f, .6f}, jumpColor);
             renderer.box(world, {obstacle.p.x, 1.f, obstacle.p.z}, {span, .4f, .6f}, jumpColor);
+        } else if (obstacle.type == CourseObstacleType::SlideTunnel) {
+            const float sideX = obstacle.s.x / 2.f - .35f;
+            // 세 개의 긴 직육면체로 낮은 환기 덕트 통로를 만든다.
+            for (float side : {-1.f, 1.f})
+                renderer.box(world, {obstacle.p.x + side * sideX, .425f, obstacle.p.z},
+                             {.5f, .85f, obstacle.s.z}, {.34f, .45f, .61f});
+            renderer.box(world, {obstacle.p.x, 1.f, obstacle.p.z},
+                         {obstacle.s.x - .2f, .3f, obstacle.s.z}, jumpColor);
         } else if (obstacle.type == CourseObstacleType::Rotating) {
             const float angle = glm::radians(time * obstacle.speed + obstacle.phase);
             renderer.box(world, {obstacle.p.x, .6f, obstacle.p.z}, {.7f, 1.2f, .7f}, {.35f, .35f, .4f});

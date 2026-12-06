@@ -47,6 +47,8 @@ const std::vector<CourseObstacle> obstacles = {
     {CourseObstacleType::Rotating, {0, 0, -396.5f}, {}, 0, 125, 0},
     {CourseObstacleType::Stretching, {4, 0, -416.5f}, {8, 0, 4}, 1, 2, 0},
     {CourseObstacleType::JumpSlide, {2, 0, -432.2f}, {8, 0, 0}},
+    // -445 발판(길이 10m): 덕트 앞뒤에 각각 3.5m를 남긴다.
+    {CourseObstacleType::SlideTunnel, {0, 0, -445}, {14, 0, 3}},
     {CourseObstacleType::Stretching, {-4, 0, -465}, {8, 0, 4}, -1, 2.3f, 3.14f},
     {CourseObstacleType::Rotating, {0, 0, -485}, {}, 0, -145, 90}
 };
@@ -123,6 +125,16 @@ std::vector<Platform> makeCourseObstacleColliders(float time) {
     };
     for (const auto &obstacle : obstacles) {
         switch (obstacle.type) {
+        case CourseObstacleType::SlideTunnel: {
+            const float sideX = obstacle.s.x / 2.f - .35f;
+            // 지붕 아래 0.85m: 서 있을 때(1.25m)는 막히고, 슬라이드(0.65m)는 통과한다.
+            for (float side : {-1.f, 1.f})
+                add({obstacle.p.x + side * sideX, .425f, obstacle.p.z},
+                    {.5f, .85f, obstacle.s.z});
+            add({obstacle.p.x, 1.f, obstacle.p.z},
+                {obstacle.s.x - .2f, .3f, obstacle.s.z});
+            break;
+        }
         case CourseObstacleType::JumpSlide: {
             const float span = obstacle.s.x - .4f;
             const float offset = span / 2.f - .25f;
