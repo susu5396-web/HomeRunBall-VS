@@ -10,7 +10,7 @@ namespace {
 constexpr float radius = .32f, height = 1.25f, crouchHeight = .65f;
 constexpr float gravity = 22.f, jumpGravity = 38.5f, runSpeed = 18.f;
 constexpr float mantleExitSpeed = 8.f;
-constexpr float airAcceleration = 15.f, reverseBraking = 90.f, lateralBraking = 30.f;
+constexpr float airAcceleration = 15.f, reverseBraking = 90.f, lateralBraking = 90.f;
 constexpr float rotatingObstacleOutwardImpulse = 7.f, rotatingObstacleVelocityTransfer = 2.2f;
 constexpr float rotatingObstacleUpwardSpeed = 7.f, rotatingObstacleLiftTransfer = .45f;
 constexpr float rotatingObstacleSafeRadius = 1.f;
@@ -261,14 +261,36 @@ void physics(Player &p, const std::vector<Platform> &map, glm::vec3 wish, bool s
                 p.v.x = velocity.x;
                 p.v.z = velocity.z;
             }
-        } else {
-            float target = p.crouched ? 4.f : sprint ? runSpeed : 9.f;
-            glm::vec3 current{p.v.x, 0, p.v.z}, goal = wish * target, delta = goal - current;
-            float length = glm::length(delta);
-            float accel = glm::dot(wish, wish) > .1f ? 25.f : 32.f;
-            glm::vec3 change = length > 0 ? delta * (std::min(length, accel * dt) / length) : glm::vec3(0.f);
-            p.v.x += change.x;
-            p.v.z += change.z;
+        }
+        else {
+            // 이동키가 입력된 경우
+            if (glm::dot(wish, wish) > .1f) {
+                const glm::vec3 heading = safeNormalize(wish);
+
+                // 상태에 따른 목표 이동속도
+                const float target = p.crouched ? 4.f
+                    : sprint ? runSpeed : 9.f;
+
+                // 현재 입력 방향의 속도만 유지
+                float speed = std::max(0.f, glm::dot(p.v, heading));
+
+                // 가속 및 감속 처리
+                speed += std::clamp(
+                    target - speed,
+                    -25.f * dt,
+                    25.f * dt
+                );
+
+                // 이전 이동 방향의 잔여 속도 제거
+                p.v.x = heading.x * speed;
+                p.v.z = heading.z * speed;
+
+            }
+            else {
+                // 이동키를 모두 뗐을 경우 즉시 정지
+                p.v.x = 0.f;
+                p.v.z = 0.f;
+            }
         }
     } else {
         // No automatic aerial braking: release WASD and retain launch velocity.

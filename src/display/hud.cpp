@@ -93,8 +93,7 @@ void Display::drawHud(Game &game) {
         text.draw(48, 71, timeText(game.elapsed), 34);
         renderer.rect(28, 165, 255, 98, paper, .87f);
         if (game.practice) {
-            text.draw(48, 179, L"좌측 벽차기   중앙 상자", 17);
-            text.draw(48, 215, L"우측 허들   우측 뒤 구멍", 17);
+			printf("practice mode\n");
         } else {
             auto checkpointCount = [&](int last) {
                 return std::count_if(game.map.begin() + 1, game.map.begin() + last + 1,
