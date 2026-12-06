@@ -1,10 +1,13 @@
 #include "display/renderer.hpp"
 #include <GL/glew.h>
 #include <windows.h>
+#include <wincodec.h>
+#include <wrl/client.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <cstddef>
 #include <cmath>
+#include <algorithm>
 #include <fstream>
 #include <filesystem>
 #include <sstream>
@@ -75,7 +78,9 @@ Renderer::Renderer() {
         glm::vec3 u = n.y == 0 ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0);
         glm::vec3 v = glm::cross(n, u);
         unsigned first = static_cast<unsigned>(vertices.size());
-        for (glm::vec3 point : {n - u - v, n + u - v, n + u + v, n - u + v}) vertices.push_back({point * .5f, n});
+        glm::vec3 corners[] = {n - u - v, n + u - v, n + u + v, n - u + v};
+        glm::vec2 uvs[] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+        for (int i = 0; i < 4; ++i) vertices.push_back({corners[i] * .5f, n, uvs[i]});
         for (unsigned offset : {0, 1, 2, 0, 2, 3}) indices.push_back(first + offset);
     }
     for (unsigned i : indices) cubeVertices.push_back(vertices[i]);
@@ -95,6 +100,7 @@ Renderer::Renderer() {
     for (unsigned i : indices) sphereVertices.push_back(vertices[i]);
 }
 Renderer::~Renderer() {
+    if (!ownedTextures.empty()) glDeleteTextures(static_cast<GLsizei>(ownedTextures.size()), ownedTextures.data());
     glDeleteBuffers(1, &ebo); glDeleteBuffers(1, &vbo);
     glDeleteVertexArrays(1, &vao); glDeleteProgram(program);
 }
@@ -114,6 +120,11 @@ void Renderer::draw(const glm::mat4& model, const std::vector<Vertex>& vertices,
     glUniform1i(glGetUniformLocation(program, "lightingEnabled"), lighting ? 1 : 0);
     const glm::vec3 eyeLight = glm::vec3(view * glm::vec4(-30.f, 55.f, 25.f, 0.f));
     glUniform3fv(glGetUniformLocation(program, "lightDirection"), 1, glm::value_ptr(eyeLight));
+    glUniform1f(glGetUniformLocation(program, "specularStrength"), specularStrength);
+    glUniform1f(glGetUniformLocation(program, "shininess"), shininess);
+    const glm::vec3 accentEye = glm::vec3(view * glm::vec4(accentLightPosition, 1.f));
+    glUniform3fv(glGetUniformLocation(program, "accentLightPosition"), 1, glm::value_ptr(accentEye));
+    glUniform3fv(glGetUniformLocation(program, "accentLightColor"), 1, glm::value_ptr(accentLightColor));
     glUniform1i(glGetUniformLocation(program, "textured"), texture ? 1 : 0);
     glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, texture);
     glUniform1i(glGetUniformLocation(program, "imageTexture"), 0);
@@ -126,8 +137,89 @@ void Renderer::solid(unsigned geometry, const glm::mat4& parent, glm::vec3 posit
     draw(glm::scale(glm::translate(parent, position), size),
          geometry == 0 ? cubeVertices : sphereVertices, color, 1, 0);
 }
-void Renderer::box(const glm::mat4& parent, glm::vec3 position, glm::vec3 size, Color color) {
-    solid(0, parent, position, size, color);
+void Renderer::box(const glm::mat4& parent, glm::vec3 position, glm::vec3 size, Color color,
+                   unsigned texture, int texturedFace) {
+    if (!texture || (texturedFace < 0 && texturedFace != -2) || texturedFace > 5) {
+        solid(0, parent, position, size, color);
+        return;
+    }
+    if (texturedFace == -2) {
+        std::vector<Vertex> mapped = cubeVertices;
+        for (int face = 0; face < 6; ++face) {
+            const float u = face < 2 ? size.z : size.x;
+            const float v = face < 2 ? size.y : face < 4 ? size.z : size.y;
+            for (int i = face * 6; i < face * 6 + 6; ++i)
+                mapped[i].uv *= glm::vec2(std::max(1.f, u / 2.f), std::max(1.f, v / 2.f));
+        }
+        draw(glm::scale(glm::translate(parent, position), size), mapped, {1, 1, 1}, 1, texture);
+        return;
+    }
+    // The six cube faces each occupy six vertices. Draw the chosen face only once.
+    std::vector<Vertex> plain, mapped;
+    plain.reserve(30);
+    mapped.reserve(6);
+    for (int face = 0; face < 6; ++face) {
+        const auto first = cubeVertices.begin() + face * 6;
+        auto& target = face == texturedFace ? mapped : plain;
+        target.insert(target.end(), first, first + 6);
+    }
+    glm::mat4 model = glm::scale(glm::translate(parent, position), size);
+    draw(model, plain, color, 1, 0);
+    draw(model, mapped, {1, 1, 1}, 1, texture);
+}
+unsigned Renderer::loadTexture(const wchar_t* path, bool repeat) {
+    using Microsoft::WRL::ComPtr;
+    HRESULT init = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (FAILED(init) && init != RPC_E_CHANGED_MODE)
+        throw std::runtime_error("COM initialization failed for texture loading");
+    const bool uninitialize = SUCCEEDED(init);
+    auto cleanup = [&] { if (uninitialize) CoUninitialize(); };
+    try {
+        ComPtr<IWICImagingFactory> factory;
+        HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                                      IID_PPV_ARGS(&factory));
+        if (FAILED(hr)) throw std::runtime_error("WIC factory creation failed");
+        ComPtr<IWICBitmapDecoder> decoder;
+        hr = factory->CreateDecoderFromFilename(path, nullptr, GENERIC_READ,
+                                                WICDecodeMetadataCacheOnLoad, &decoder);
+        if (FAILED(hr)) throw std::runtime_error("Texture PNG not found or unreadable");
+        ComPtr<IWICBitmapFrameDecode> frame;
+        hr = decoder->GetFrame(0, &frame);
+        if (FAILED(hr)) throw std::runtime_error("Texture PNG frame unavailable");
+        ComPtr<IWICFormatConverter> converter;
+        hr = factory->CreateFormatConverter(&converter);
+        if (FAILED(hr)) throw std::runtime_error("WIC converter creation failed");
+        hr = converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA,
+                                   WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom);
+        if (FAILED(hr)) throw std::runtime_error("Texture PNG conversion failed");
+        UINT width = 0, height = 0;
+        converter->GetSize(&width, &height);
+        if (!width || !height) throw std::runtime_error("Texture PNG has empty dimensions");
+        std::vector<unsigned char> pixels(static_cast<size_t>(width) * height * 4);
+        hr = converter->CopyPixels(nullptr, width * 4, static_cast<UINT>(pixels.size()), pixels.data());
+        if (FAILED(hr)) throw std::runtime_error("Texture PNG pixel copy failed");
+        // WIC gives top-first rows; OpenGL UV (0,0) points to the bottom row.
+        const size_t stride = static_cast<size_t>(width) * 4;
+        for (UINT y = 0; y < height / 2; ++y)
+            for (size_t x = 0; x < stride; ++x)
+                std::swap(pixels[y * stride + x], pixels[(height - 1 - y) * stride + x]);
+        GLuint id = 0;
+        glGenTextures(1, &id);
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0,
+                     GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        ownedTextures.push_back(id);
+        cleanup();
+        return id;
+    } catch (...) {
+        cleanup();
+        throw;
+    }
 }
 void Renderer::ball(const glm::mat4& parent, glm::vec3 position, glm::vec3 size, Color color) {
     solid(1, parent, position, size, color);

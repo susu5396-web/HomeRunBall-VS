@@ -15,6 +15,8 @@ class Display {
   private:
     GLFWwindow *win;
     Renderer renderer;
+    unsigned wallTexture = 0, floorTexture = 0;
+    unsigned woodTexture = 0, redTexture = 0, rubberTexture = 0;
     TextRenderer text{renderer};
     bool mouseWas = false;
     bool draggingVolume = false;

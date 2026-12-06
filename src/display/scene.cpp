@@ -68,46 +68,68 @@ void drawStreets(Renderer &renderer, const glm::mat4 &world) {
     }
 }
 
-void drawCourseObstacles(Renderer &renderer, const glm::mat4 &world, float time) {
+void drawCourseObstacles(Renderer &renderer, const glm::mat4 &world, float time,
+                         unsigned woodTexture, unsigned redTexture, unsigned rubberTexture) {
     const Color jumpColor{.95f, .55f, .15f};
     const Color rotateColor{.85f, .25f, .25f};
     const Color stretchColor{.40f, .65f, .85f};
     for (const auto &obstacle : courseObstacles()) {
+        // Each obstacle gets its own material highlight and a soft local warning light.
+        const bool moving = obstacle.type == CourseObstacleType::Rotating ||
+                            obstacle.type == CourseObstacleType::Stretching;
+        renderer.specularStrength = moving ? .32f : .10f;
+        renderer.shininess = moving ? 48.f : 18.f;
+        renderer.accentLightPosition = obstacle.p + glm::vec3(0.f, 2.5f, 1.5f);
+        renderer.accentLightColor = obstacle.type == CourseObstacleType::Rotating
+                                        ? glm::vec3(.25f, .06f, .05f)
+                                        : obstacle.type == CourseObstacleType::Stretching
+                                              ? glm::vec3(.05f, .11f, .17f)
+                                              : glm::vec3(.13f, .09f, .05f);
         if (obstacle.type == CourseObstacleType::JumpSlide) {
             const float span = obstacle.s.x - .4f;
             const float offset = span / 2.f - .25f;
             for (float side : {-1.f, 1.f})
-                renderer.box(world, {obstacle.p.x + side * offset, .4f, obstacle.p.z}, {.5f, .8f, .6f}, jumpColor);
-            renderer.box(world, {obstacle.p.x, 1.f, obstacle.p.z}, {span, .4f, .6f}, jumpColor);
+                renderer.box(world, {obstacle.p.x + side * offset, .4f, obstacle.p.z}, {.5f, .8f, .6f},
+                             jumpColor, woodTexture, -2);
+            renderer.box(world, {obstacle.p.x, 1.f, obstacle.p.z}, {span, .4f, .6f},
+                         jumpColor, woodTexture, -2);
         } else if (obstacle.type == CourseObstacleType::SlideTunnel) {
             const float sideX = obstacle.s.x / 2.f - .35f;
             // 세 개의 긴 직육면체로 낮은 환기 덕트 통로를 만든다.
             for (float side : {-1.f, 1.f})
                 renderer.box(world, {obstacle.p.x + side * sideX, .425f, obstacle.p.z},
-                             {.5f, .85f, obstacle.s.z}, {.34f, .45f, .61f});
+                             {.5f, .85f, obstacle.s.z}, {.34f, .45f, .61f}, woodTexture, -2);
             renderer.box(world, {obstacle.p.x, (slideTunnelBottom + slideTunnelTop) / 2.f, obstacle.p.z},
-                         {obstacle.s.x - .2f, slideTunnelTop - slideTunnelBottom, obstacle.s.z}, jumpColor);
+                         {obstacle.s.x - .2f, slideTunnelTop - slideTunnelBottom, obstacle.s.z},
+                         jumpColor, woodTexture, -2);
         } else if (obstacle.type == CourseObstacleType::Rotating) {
             const float angle = glm::radians(time * obstacle.speed + obstacle.phase);
-            renderer.box(world, {obstacle.p.x, .6f, obstacle.p.z}, {.7f, 1.2f, .7f}, {.35f, .35f, .4f});
+            renderer.box(world, {obstacle.p.x, .6f, obstacle.p.z}, {.7f, 1.2f, .7f}, {.35f, .35f, .4f}, redTexture, -2);
             glm::mat4 pivot = glm::translate(world, {obstacle.p.x, 0, obstacle.p.z});
             pivot = glm::rotate(pivot, angle, {0, 1, 0});
             renderer.box(pivot, {rotatingBarLength * .5f, .6f, 0},
-                         {rotatingBarLength, .6f, .5f}, rotateColor);
+                         {rotatingBarLength, .6f, .5f}, rotateColor, redTexture, -2);
         } else {
             const float wallX = obstacle.p.x + obstacle.side * (obstacle.s.x / 2.f + .75f);
             const float fixedX = wallX - obstacle.side * .25f;
             const float ratio = (std::sin(time * obstacle.speed + obstacle.phase) + 1.f) / 2.f;
             const float span = .5f + obstacle.s.x * ratio;
             renderer.box(world, {fixedX - obstacle.side * span / 2.f, 2.f, obstacle.p.z},
-                         {span, 4.f, obstacle.s.z + 2.f}, stretchColor);
+                         {span, 4.f, obstacle.s.z + 2.f}, stretchColor, rubberTexture, -2);
         }
     }
+    renderer.specularStrength = 0.f;
+    renderer.accentLightColor = glm::vec3(0.f);
 }
 } // namespace
 
 void Display::drawWorld(const Game &game) {
     const glm::mat4 world(1.f);
+    if (!wallTexture) wallTexture = renderer.loadTexture(L"textures/wall_sky.png");
+    if (!floorTexture) floorTexture = renderer.loadTexture(L"textures/platform_stone.png", true);
+    if (!woodTexture) woodTexture = renderer.loadTexture(L"textures/obstacle_wood_smooth.png", true);
+    if (!redTexture) redTexture = renderer.loadTexture(L"textures/obstacle_red.png", true);
+    if (!rubberTexture) rubberTexture = renderer.loadTexture(L"textures/obstacle_rubber.png", true);
     glEnable(GL_DEPTH_TEST);
     glm::vec3 eye{0, 24, 24}, target{0, 1, -32};
     glm::vec3 pivot = game.player.p + glm::vec3{0, std::min(game.cameraHeight * .78f, game.player.crouched ? .48f : .78f), 0};
@@ -138,26 +160,33 @@ void Display::drawWorld(const Game &game) {
         const glm::mat4 platform = slopeTransform(b);
         const bool goalMarker = !game.practice && !b.wall && b.p.z == game.map.back().p.z;
         renderer.box(platform, b.p, b.s,
-                     b.wall ? Color{.34f, .45f, .61f} : goalMarker ? Color{.95f, .72f, .25f}
-                                                                : Color{.95f, .84f, .58f});
+                     b.wall ? Color{.68f, .80f, .86f} : goalMarker ? Color{.95f, .72f, .25f}
+                                                                : Color{.95f, .84f, .58f},
+                     b.wall ? wallTexture : 0, b.wall ? (eye.x >= b.p.x ? 0 : 1) : -1);
         if (b.wall) {
             for (float side : {-1.f, 1.f}) {
                 float face = b.p.x + side * (b.s.x / 2 + .015f);
                 renderer.box(platform, {face, b.p.y, b.p.z}, {.03f, .35f, b.s.z}, accent);
             }
-            renderer.box(platform, {b.p.x, top(b) + .04f, b.p.z}, {b.s.x + .1f, .08f, b.s.z}, {.48f, .59f, .72f});
+            renderer.box(platform, {b.p.x, top(b) + .04f, b.p.z}, {b.s.x + .1f, .08f, b.s.z}, {.66f, .79f, .86f});
         }
     }
     for (size_t i = 0; i < game.map.size(); i++) {
         auto &b = game.map[i];
         const glm::mat4 platform = slopeTransform(b);
         const bool goal = !game.practice && i + 1 == game.map.size();
-        const Color tileColor = goal ? Color{.95f, .72f, .25f} : b.checkpoint ? Color{.95f, .84f, .58f}
-                                                                               : Color{.82f, .87f, .95f};
-        renderer.box(platform, b.p, b.s, tileColor);
-        renderer.box(platform, {b.p.x, top(b) + .025f, b.p.z}, {b.s.x, .05f, b.s.z},
-                     goal ? Color{.98f, .77f, .32f} : b.checkpoint ? Color{.98f, .88f, .65f}
-                                                             : Color{.94f, .96f, .99f});
+        // Use the same stone material on the top and every side of the platform.
+        renderer.box(platform, b.p, b.s, {1, 1, 1}, floorTexture, -2);
+        if (goal || b.checkpoint) {
+            // Keep checkpoints and the finish visible without covering the stone surface.
+            const Color rim = goal ? Color{.90f, .66f, .22f} : Color{.76f, .65f, .42f};
+            for (float side : {-1.f, 1.f}) {
+                renderer.box(platform, {b.p.x + side * (b.s.x / 2 - .035f), top(b) + .015f, b.p.z},
+                             {.07f, .03f, b.s.z}, rim);
+                renderer.box(platform, {b.p.x, top(b) + .015f, b.p.z + side * (b.s.z / 2 - .035f)},
+                             {b.s.x, .03f, .07f}, rim);
+            }
+        }
         renderer.lighting = false;
         renderer.box(platform, {b.p.x, top(b) - .18f, b.p.z}, {b.s.x + .015f, .09f, b.s.z + .015f}, accent);
         // Direction markers on the landing surface.
@@ -171,7 +200,8 @@ void Display::drawWorld(const Game &game) {
         renderer.lighting = true;
     }
     if (!game.practice)
-        drawCourseObstacles(renderer, world, static_cast<float>(game.elapsed));
+        drawCourseObstacles(renderer, world, static_cast<float>(game.elapsed),
+                            woodTexture, redTexture, rubberTexture);
     // A soft contact marker helps judge the landing position.
     for (auto &b : game.map)
         if (game.player.p.y >= surfaceAt(b, game.player.p.z) - .02f &&

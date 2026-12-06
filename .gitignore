@@ -3,3 +3,4 @@
 bin/
 obj/
 *.vcxproj.user
+preview*.bmp

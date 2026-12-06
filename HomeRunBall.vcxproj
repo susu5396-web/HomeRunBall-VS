@@ -39,7 +39,7 @@
     </ClCompile>
     <Link>
       <AdditionalLibraryDirectories>$(ProjectDir)third_party\glfw-3.4.bin.WIN64\lib-vc2022;$(ProjectDir)third_party\glew-2.3.1\lib\Release\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>opengl32.lib;glfw3.lib;glew32s.lib;gdi32.lib;user32.lib;shell32.lib;ole32.lib;xaudio2.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;glfw3.lib;glew32s.lib;gdi32.lib;user32.lib;shell32.lib;ole32.lib;windowscodecs.lib;xaudio2.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <SubSystem>Console</SubSystem>
     </Link>
   </ItemDefinitionGroup>
@@ -49,7 +49,13 @@
     <PostBuildEvent>
       <Command>if not exist "$(OutDir)shaders" mkdir "$(OutDir)shaders"
 copy /Y "$(ProjectDir)shaders\vertex.glsl" "$(OutDir)shaders\vertex.glsl"
-copy /Y "$(ProjectDir)shaders\fragment.glsl" "$(OutDir)shaders\fragment.glsl"</Command>
+copy /Y "$(ProjectDir)shaders\fragment.glsl" "$(OutDir)shaders\fragment.glsl"
+if not exist "$(OutDir)textures" mkdir "$(OutDir)textures"
+copy /Y "$(ProjectDir)textures\obstacle_wood_smooth.png" "$(OutDir)textures\obstacle_wood_smooth.png"
+copy /Y "$(ProjectDir)textures\obstacle_red.png" "$(OutDir)textures\obstacle_red.png"
+copy /Y "$(ProjectDir)textures\obstacle_rubber.png" "$(OutDir)textures\obstacle_rubber.png"
+copy /Y "$(ProjectDir)textures\platform_stone.png" "$(OutDir)textures\platform_stone.png"
+copy /Y "$(ProjectDir)textures\wall_sky.png" "$(OutDir)textures\wall_sky.png"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
